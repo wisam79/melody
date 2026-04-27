@@ -1,0 +1,12 @@
+{
+  "projects": {
+    "default": "gen-lang-client-0483389937"
+  },
+  "targets": {
+    "gen-lang-client-0483389937": {
+      "hosting": {
+        "melo-iq": ["melo-iq"]
+      }
+    }
+  }
+}

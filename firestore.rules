@@ -1,0 +1,112 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────────
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'wisamsamir78@gmail.com';
+    }
+
+    // ── Product validation ────────────────────────────────────────────
+    function isValidProduct(data) {
+      let requiredKeys = ['name', 'description', 'price', 'imageUrl', 'stock', 'category', 'createdAt'];
+      let allowedKeys = ['name', 'description', 'price', 'imageUrl', 'stock', 'category', 'createdAt', 'images', 'rating', 'reviewCount', 'isHidden'];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(allowedKeys)
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.description is string && data.description.size() <= 1000
+        && data.price is number && data.price >= 0 && data.price <= 100000000
+        && data.imageUrl is string && data.imageUrl.size() <= 500
+        && data.stock is number && data.stock >= 0 && data.stock <= 100000
+        && data.category is string && data.category.size() > 0 && data.category.size() <= 100
+        && data.createdAt == request.time
+        && (!('images' in data) || (data.images is list && data.images.size() <= 10))
+        && (!('rating' in data) || (data.rating is number && data.rating >= 0 && data.rating <= 5))
+        && (!('reviewCount' in data) || (data.reviewCount is number && data.reviewCount >= 0));
+    }
+
+    function isValidProductUpdate(incoming, existing) {
+      let requiredKeys = ['name', 'description', 'price', 'imageUrl', 'stock', 'category', 'createdAt'];
+      let allowedKeys = ['name', 'description', 'price', 'imageUrl', 'stock', 'category', 'createdAt', 'images', 'rating', 'reviewCount', 'isHidden'];
+      return incoming.keys().hasAll(requiredKeys)
+        && incoming.keys().hasOnly(allowedKeys)
+        && incoming.name is string && incoming.name.size() > 0 && incoming.name.size() <= 100
+        && incoming.description is string && incoming.description.size() <= 1000
+        && incoming.price is number && incoming.price >= 0 && incoming.price <= 100000000
+        && incoming.imageUrl is string && incoming.imageUrl.size() <= 500
+        && incoming.stock is number && incoming.stock >= 0 && incoming.stock <= 100000
+        && incoming.category is string && incoming.category.size() > 0 && incoming.category.size() <= 100
+        && incoming.createdAt == existing.createdAt
+        && (!('images' in incoming) || (incoming.images is list && incoming.images.size() <= 10))
+        && (!('rating' in incoming) || (incoming.rating is number && incoming.rating >= 0 && incoming.rating <= 5))
+        && (!('reviewCount' in incoming) || (incoming.reviewCount is number && incoming.reviewCount >= 0));
+    }
+
+    // ── Order validation ──────────────────────────────────────────────
+    // FIX: Use hasOnly(['required + optional fields']) instead of data.size() == 7
+    // to allow the optional 'notes' field without breaking existing orders.
+    function isValidOrderCreate(data) {
+      // Required fields must all be present
+      let requiredKeys = ['customerName', 'phoneNumber', 'governorate', 'totalPrice', 'deliveryPrice', 'status', 'items', 'createdAt'];
+      // Only these keys are allowed (prevents arbitrary field injection)
+      let allowedKeys  = ['customerName', 'phoneNumber', 'governorate', 'totalPrice', 'deliveryPrice', 'status', 'items', 'createdAt', 'notes'];
+
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(allowedKeys)
+        && data.customerName is string && data.customerName.size() > 0 && data.customerName.size() <= 100
+        && data.phoneNumber  is string && data.phoneNumber.size()  > 0 && data.phoneNumber.size()  <= 25
+        && data.governorate  is string && data.governorate.size()  > 0 && data.governorate.size()  <= 50
+        // FIX: Enforce a minimum totalPrice > 0 so crafted free orders are rejected
+        && data.totalPrice is number && data.totalPrice > 0 && data.totalPrice <= 100000000
+        && data.deliveryPrice is number && data.deliveryPrice >= 0 && data.deliveryPrice <= 1000000
+        && data.status == 'new'
+        && data.items is list && data.items.size() > 0 && data.items.size() <= 50
+        && data.createdAt == request.time
+        // Validate optional notes field if present
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300));
+    }
+
+    // ── Products collection ───────────────────────────────────────────
+    match /products/{productId} {
+      allow get:    if isValidId(productId);
+      allow list:   if true;
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(request.resource.data);
+      allow update: if isValidId(productId) && (isAdmin() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'reviewCount'])) && isValidProductUpdate(request.resource.data, resource.data);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // ── Orders collection ─────────────────────────────────────────────
+    match /orders/{orderId} {
+      allow get:  if true;
+      allow list: if true;
+
+      allow create: if isValidId(orderId) && isValidOrderCreate(request.resource.data);
+
+      // FIX: Added 'cancelled' to allowed statuses (was missing, causing silent failures)
+      allow update: if isAdmin() && isValidId(orderId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['new', 'packing', 'shipped', 'delivered', 'cancelled']
+        && request.resource.data.createdAt == resource.data.createdAt;
+
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // ── Store settings ────────────────────────────────────────────────
+    // Public read (delivery price, store status visible to all customers)
+    // Admin-only write
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidId(settingId);
+    }
+  }
+}

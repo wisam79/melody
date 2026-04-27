@@ -1,0 +1,44 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A product available in the store.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number", "minimum": 0 },
+        "imageUrl": { "type": "string" },
+        "stock": { "type": "number", "minimum": 0 },
+        "category": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "description", "price", "imageUrl", "stock", "category", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order containing items and customer details.",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "governorate": { "type": "string" },
+        "totalPrice": { "type": "number", "minimum": 0 },
+        "status": { "type": "string", "enum": ["new", "shipped", "delivered"] },
+        "items": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerName", "phoneNumber", "governorate", "totalPrice", "status", "items", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Products available in the store"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "List of orders placed by customers"
+    }
+  }
+}
