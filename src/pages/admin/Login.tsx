@@ -1,12 +1,23 @@
-import React, { useState } from 'react';
-import { loginWithGoogle } from '../../lib/firebase';
+import React, { useState, useEffect } from 'react';
+import { loginWithGoogle, auth } from '../../lib/firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Navigate } from 'react-router-dom';
 import { Shield } from 'lucide-react';
+import { getRedirectResult } from 'firebase/auth';
 
 export default function Login() {
   const { user, isAdmin } = useAuth();
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    getRedirectResult(auth).catch((err) => {
+      if (err.code === 'auth/internal-error') {
+        setError('حدث خطأ داخلي. يرجى التأكد من تفعيل تسجيل الدخول بواسطة Google في إعدادات Firebase الخاصة بك.');
+      } else {
+        setError(err.message || 'فشل تسجيل الدخول.');
+      }
+    });
+  }, []);
 
   if (user && isAdmin) {
     return <Navigate to="/admin" replace />;
@@ -17,7 +28,11 @@ export default function Login() {
     try {
       await loginWithGoogle();
     } catch (err: any) {
-      setError(err.message || 'فشل تسجيل الدخول.');
+      if (err.code === 'auth/internal-error') {
+        setError('حدث خطأ داخلي. يرجى التأكد من تفعيل تسجيل الدخول بواسطة Google في إعدادات Firebase الخاصة بك.');
+      } else {
+        setError(err.message || 'فشل تسجيل الدخول.');
+      }
     }
   };
 

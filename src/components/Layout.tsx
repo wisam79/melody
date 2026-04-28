@@ -4,8 +4,8 @@ import { useCart } from '../contexts/CartContext';
 import { useWishlist } from '../contexts/WishlistContext';
 import { useSettings } from '../contexts/SettingsContext';
 import { useAuth } from '../contexts/AuthContext';
-import { useTheme } from '../contexts/ThemeContext';
-import { ShoppingBag, LayoutDashboard, Heart, Home, ArrowUp, Sun, Moon, Truck, Instagram } from 'lucide-react';
+
+import { ShoppingBag, LayoutDashboard, Heart, Home, ArrowUp, Truck, Instagram } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import InstallPWA from './InstallPWA';
 
@@ -41,7 +41,7 @@ function ScrollToTop() {
         <motion.button
           initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.5 }}
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="fixed bottom-28 sm:bottom-28 left-5 z-50 w-11 h-11 bg-white dark:bg-gray-800 text-pink-500 rounded-xl shadow-lg shadow-pink-100 dark:shadow-none border border-pink-100 dark:border-gray-700 flex items-center justify-center hover:bg-pink-500 hover:text-white dark:hover:bg-pink-600 transition-all duration-300"
+          className="fixed bottom-28 sm:bottom-28 left-5 z-50 w-11 h-11 bg-white text-pink-500 rounded-xl shadow-lg shadow-pink-100 border border-pink-100 flex items-center justify-center hover:bg-pink-500 hover:text-white transition-all duration-300"
           aria-label="العودة للأعلى"
         >
           <ArrowUp className="w-5 h-5" />
@@ -57,7 +57,7 @@ function MobileNavItem({ to, icon, label, badge, isActive }: {
   return (
     <Link to={to} className={`flex flex-col items-center justify-center w-16 h-14 gap-0.5 transition-all active:scale-95 rounded-2xl relative ${isActive ? 'text-pink-600' : 'text-pink-400 hover:text-pink-500'}`}>
       {isActive && (
-        <motion.div layoutId="mobile-nav-pill" className="absolute inset-0 bg-pink-50 rounded-2xl" style={{ zIndex: -1 }} transition={{ type: 'spring', stiffness: 400, damping: 30 }} />
+        <motion.div layoutId="mobile-nav-pill" className="absolute inset-0 bg-pink-100/80 border border-pink-200/50 shadow-inner rounded-2xl" style={{ zIndex: -1 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }} />
       )}
       <div className="relative">
         {icon}
@@ -83,16 +83,16 @@ export default function Layout() {
   const { wishlist } = useWishlist();
   const { settings, instagramDmUrl } = useSettings();
   const { isAdmin } = useAuth();
-  const { theme, toggleTheme } = useTheme();
+
   const location = useLocation();
   const isActive = (path: string) => path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
 
   return (
-    <div className="min-h-screen bg-[#fff5f7] dark:bg-gray-950 font-sans text-gray-900 dark:text-gray-100 flex flex-col relative" dir="rtl">
+    <div className="min-h-screen bg-[#fff5f7] font-sans text-gray-900 flex flex-col relative" dir="rtl">
       <BackgroundBlobs />
 
       {/* Header */}
-      <header className="bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl border-b border-pink-100 dark:border-white/5 flex items-center justify-between px-3 sm:px-8 h-16 sm:h-18 shrink-0 sticky top-0 z-50 shadow-sm shadow-pink-50 dark:shadow-none">
+      <header className="bg-white/80 backdrop-blur-xl border-b border-pink-100 flex items-center justify-between px-3 sm:px-8 h-16 sm:h-18 shrink-0 sticky top-0 z-50 shadow-sm shadow-pink-50">
         <Link to="/" className="flex items-center gap-2 sm:gap-3 group">
           <div className="w-9 h-9 sm:w-12 sm:h-12 bg-gradient-to-br from-pink-50 to-white shadow-md shadow-pink-200 rounded-[12px] sm:rounded-2xl flex items-center justify-center text-pink-400 border-2 border-pink-100 transition-all group-hover:scale-110 group-hover:rotate-6 shrink-0">
             <MelodyLogo className="w-6 h-6 sm:w-7 sm:h-7" />
@@ -114,7 +114,7 @@ export default function Layout() {
             { to: '/track', label: 'تتبع طلبي', icon: <Truck className="w-4 h-4" /> },
             ...(isAdmin ? [{ to: '/admin', label: 'الإدارة', icon: <LayoutDashboard className="w-4 h-4" /> }] : []),
           ].map(({ to, label, icon, badge }) => (
-            <Link key={to} to={to} className={`flex items-center gap-2 px-4 h-10 rounded-2xl font-bold text-sm transition-all relative ${isActive(to) ? 'bg-pink-50 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400' : 'text-gray-500 dark:text-gray-400 hover:text-pink-600 dark:hover:text-pink-400 hover:bg-pink-50/60 dark:hover:bg-gray-800'}`}>
+            <Link key={to} to={to} className={`flex items-center gap-2 px-4 h-10 rounded-2xl font-bold text-sm transition-all relative ${isActive(to) ? 'bg-pink-50 text-pink-600' : 'text-gray-500 hover:text-pink-600 hover:bg-pink-50/60'}`}>
               {icon} {label}
               {badge !== undefined && badge > 0 && (
                 <span className="absolute top-1 right-1.5 bg-pink-500 text-white text-[9px] w-4 h-4 flex items-center justify-center rounded-full font-black">
@@ -144,7 +144,7 @@ export default function Layout() {
 
       {/* Mobile navigation */}
       <div className="sm:hidden fixed bottom-4 left-3 right-3 z-50">
-        <div className="bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl border border-pink-100/50 dark:border-white/10 shadow-2xl shadow-pink-200/40 dark:shadow-[0_8px_30px_rgb(0,0,0,0.5)] rounded-[22px] px-1 py-1 flex justify-between items-center h-14">
+        <div className="bg-white/95 backdrop-blur-xl border border-pink-100/50 shadow-2xl shadow-pink-200/40 rounded-[22px] px-1 py-1 flex justify-between items-center h-14">
           <MobileNavItem to="/" icon={<Home className="w-5 h-5" />} label="الرئيسية" isActive={isActive('/')} />
           <MobileNavItem to="/wishlist" icon={<Heart className="w-5 h-5" />} label="المفضلة" badge={wishlist.length} isActive={isActive('/wishlist')} />
           <MobileNavItem to="/cart" icon={<ShoppingBag className="w-5 h-5" />} label="سلتي" badge={itemCount} isActive={isActive('/cart')} />
@@ -169,7 +169,7 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      <footer className="relative z-10 bg-white/60 dark:bg-gray-950/60 backdrop-blur-sm border-t border-pink-100 dark:border-white/5 py-8 mb-16 sm:mb-0 shrink-0">
+      <footer className="relative z-10 bg-white/60 backdrop-blur-sm border-t border-pink-100 py-8 mb-16 sm:mb-0 shrink-0">
         <div className="max-w-7xl mx-auto px-6 text-center space-y-2">
           <div className="flex items-center justify-center gap-2">
             <MelodyLogo className="w-5 h-5 text-pink-400" />

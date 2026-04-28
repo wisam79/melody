@@ -123,7 +123,7 @@ export function ProductCard({ product, initialOpen = false, hidden = false }: { 
         </div>
 
         {/* Image area */}
-        <div className="h-52 sm:h-64 w-full relative overflow-hidden bg-pink-50/40">
+        <div className="h-40 sm:h-64 w-full relative overflow-hidden bg-pink-50/40">
           <button
             onClick={toggleFavorite}
             className={`absolute top-3 right-3 z-20 bg-white/90 backdrop-blur-sm p-2 rounded-xl shadow-sm hover:scale-110 active:scale-95 transition-all ${isFavorite ? 'text-rose-500' : 'text-gray-400 hover:text-rose-400'}`}
@@ -147,20 +147,20 @@ export function ProductCard({ product, initialOpen = false, hidden = false }: { 
         </div>
 
         {/* Info */}
-        <div className="p-4 sm:p-5 flex flex-col flex-1 bg-white dark:bg-gray-800">
+        <div className="p-3 sm:p-5 flex flex-col flex-1 bg-white dark:bg-gray-800">
           <div className="flex justify-between items-start mb-2">
             {localProduct.category && (
               <span className="text-[10px] font-black text-pink-500 dark:text-pink-400 bg-pink-50 dark:bg-pink-900/30 px-2.5 py-0.5 rounded-full w-max">{localProduct.category}</span>
             )}
             <Rating product={localProduct} onRated={handleRated} />
           </div>
-          <h4 className="font-bold text-gray-900 dark:text-gray-100 group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors text-base leading-snug mb-1 line-clamp-1">{localProduct.name}</h4>
-          <p className="text-xs text-gray-400 dark:text-gray-400 mb-3 line-clamp-2 leading-relaxed flex-1">{localProduct.description}</p>
+          <h4 className="font-bold text-gray-900 dark:text-gray-100 group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors text-sm sm:text-base leading-snug mb-1 line-clamp-1">{localProduct.name}</h4>
+          <p className="text-[11px] sm:text-xs text-gray-400 dark:text-gray-400 mb-3 line-clamp-2 leading-relaxed flex-1">{localProduct.description}</p>
 
           <div className="flex items-center justify-between mt-auto pt-3 border-t border-pink-50 dark:border-gray-700/50">
             <div>
               <p className="text-[10px] text-gray-400 font-bold mb-0.5">السعر</p>
-              <span className="text-lg font-black text-pink-600 tracking-tight">
+              <span className="text-base sm:text-lg font-black text-pink-600 tracking-tight">
                 {formatPrice(product.price)} <span className="text-xs font-bold text-pink-400">د.ع</span>
               </span>
             </div>
@@ -168,7 +168,7 @@ export function ProductCard({ product, initialOpen = false, hidden = false }: { 
             <button
               onClick={handleAddToCart}
               disabled={outOfStock || isAdding}
-              className="bg-pink-50 dark:bg-pink-900/30 hover:bg-pink-500 dark:hover:bg-pink-500 disabled:bg-gray-50 dark:disabled:bg-gray-800 disabled:text-gray-300 dark:disabled:text-gray-600 disabled:cursor-not-allowed text-pink-500 dark:text-pink-400 hover:text-white dark:hover:text-white w-11 h-11 rounded-xl flex items-center justify-center font-bold transition-all duration-300 shadow-sm hover:shadow-md hover:shadow-pink-200 dark:hover:shadow-none hover:-translate-y-0.5 active:translate-y-0 active:scale-95"
+              className="bg-pink-50 dark:bg-pink-900/30 hover:bg-pink-500 dark:hover:bg-pink-500 disabled:bg-gray-50 dark:disabled:bg-gray-800 disabled:text-gray-300 dark:disabled:text-gray-600 disabled:cursor-not-allowed text-pink-500 dark:text-pink-400 hover:text-white dark:hover:text-white w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center font-bold transition-all duration-300 shadow-sm hover:shadow-md hover:shadow-pink-200 dark:hover:shadow-none hover:-translate-y-0.5 active:translate-y-0 active:scale-95"
               aria-label="إضافة للسلة"
             >
               {isAdding

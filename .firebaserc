@@ -5,8 +5,11 @@
   "targets": {
     "gen-lang-client-0483389937": {
       "hosting": {
-        "melo-iq": ["melo-iq"]
+        "melo-iq": [
+          "melo-iq"
+        ]
       }
     }
-  }
+  },
+  "etags": {}
 }

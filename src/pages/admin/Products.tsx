@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { collection, query, orderBy, onSnapshot, doc, setDoc, deleteDoc, updateDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../../lib/firebase';
 import { Product, formatPrice } from '../../types';
-import { Plus, Trash2, Edit2, X, Sparkles, ImageOff, Search, Package, Eye, EyeOff } from 'lucide-react';
+import { Plus, Trash2, Edit2, X, Sparkles, ImageOff, Search, Package, Eye, EyeOff, UploadCloud, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -41,6 +41,76 @@ export default function Products() {
   const [searchTerm, setSearchTerm] = useState('');
   const [stockFilter, setStockFilter] = useState('all');
   const [formData, setFormData] = useState({ name: '', description: '', price: '', imageUrl: '', images: [] as string[], stock: '', category: 'حقائب', extraImageUrl: '' });
+  const [uploadProgress, setUploadProgress] = useState<{ [key: string]: number }>({});
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, isExtra: boolean = false) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('الرجاء اختيار ملف صورة صالح.');
+      return;
+    }
+
+    const maxSizeBytes = 5 * 1024 * 1024; // 5MB
+    if (file.size > maxSizeBytes) {
+      toast.error('حجم الصورة كبير جداً. أقصى حجم هو 5 ميجابايت.');
+      return;
+    }
+
+    const uploadKey = isExtra ? 'extra' : 'main';
+    setUploadProgress(prev => ({ ...prev, [uploadKey]: 50 })); // Simulate upload progress
+
+    try {
+      const apiKey = import.meta.env.VITE_IMGBB_API_KEY;
+      if (!apiKey) {
+        throw new Error('ImgBB API key is missing. Please add VITE_IMGBB_API_KEY to .env file.');
+      }
+
+      const formDataData = new FormData();
+      formDataData.append('image', file);
+
+      const response = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
+        method: 'POST',
+        body: formDataData,
+      });
+
+      const data = await response.json();
+      
+      if (!response.ok || !data.success) {
+        throw new Error(data.error?.message || 'Failed to upload image');
+      }
+
+      const downloadURL = data.data.url;
+
+      if (isExtra) {
+         setFormData(prev => {
+           if (prev.images.length < 5) {
+             return { ...prev, images: [...prev.images, downloadURL] };
+           }
+           return prev;
+         });
+      } else {
+         setFormData(prev => ({ ...prev, imageUrl: downloadURL }));
+      }
+      
+      setUploadProgress(prev => {
+        const newProg = { ...prev };
+        delete newProg[uploadKey];
+        return newProg;
+      });
+      toast.success('تم رفع الصورة بنجاح');
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast.error(error instanceof Error ? error.message : 'حدث خطأ أثناء رفع الصورة');
+      setUploadProgress(prev => {
+        const newProg = { ...prev };
+        delete newProg[uploadKey];
+        return newProg;
+      });
+    }
+  };
+
 
   useEffect(() => {
     const q = query(collection(db, 'products'), orderBy('createdAt', 'desc'));
@@ -340,20 +410,53 @@ export default function Products() {
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-gray-400 block mb-1.5">رابط الصورة الرئيسية *</label>
-                  <input required type="url" maxLength={500} dir="ltr" value={formData.imageUrl} onChange={e => setFormData({ ...formData, imageUrl: e.target.value })} className={inputCls} placeholder="https://..." />
+                  <label className="text-xs font-bold text-gray-400 block mb-1.5">الصورة الرئيسية *</label>
+                  <div className="flex flex-col gap-2">
+                    <div className="flex gap-2">
+                      <input required={!formData.imageUrl} type="url" maxLength={500} dir="ltr" value={formData.imageUrl} onChange={e => setFormData({ ...formData, imageUrl: e.target.value })} className={`${inputCls} flex-1`} placeholder="https://... أو ارفع صورة" />
+                      <label className="bg-gray-800 text-pink-400 border border-gray-700 px-4 rounded-xl font-bold text-sm hover:bg-gray-700 cursor-pointer flex items-center justify-center gap-2 min-w-[100px]">
+                        {uploadProgress['main'] !== undefined ? (
+                           <><Loader2 size={16} className="animate-spin" /> {Math.round(uploadProgress['main'])}%</>
+                        ) : (
+                           <><UploadCloud size={16} /> رفع</>
+                        )}
+                        <input type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, false)} disabled={uploadProgress['main'] !== undefined} />
+                      </label>
+                    </div>
+                    {uploadProgress['main'] !== undefined && (
+                      <div className="w-full bg-gray-800 rounded-full h-1.5 mt-1 overflow-hidden">
+                        <div className="bg-pink-500 h-1.5 rounded-full transition-all duration-300" style={{ width: `${uploadProgress['main']}%` }}></div>
+                      </div>
+                    )}
+                  </div>
                   <ImagePreview url={formData.imageUrl} />
                 </div>
                 <div>
                   <label className="text-xs font-bold text-gray-400 block mb-1.5">صور إضافية (أقصى حد 5)</label>
-                  <div className="flex gap-2 mb-2">
-                    <input type="url" maxLength={500} dir="ltr" value={formData.extraImageUrl} onChange={e => setFormData({ ...formData, extraImageUrl: e.target.value })} className={inputCls} placeholder="https://..." />
-                    <button type="button" onClick={() => {
-                      if (formData.extraImageUrl && formData.images.length < 5) {
-                        setFormData({ ...formData, images: [...formData.images, formData.extraImageUrl], extraImageUrl: '' });
-                      }
-                    }} disabled={formData.images.length >= 5} className="bg-gray-800 text-pink-400 border border-gray-700 px-4 rounded-xl font-bold text-sm hover:bg-gray-700 disabled:opacity-50">إضافة</button>
+                  <div className="flex gap-2 mb-2 flex-wrap sm:flex-nowrap">
+                    <input type="url" maxLength={500} dir="ltr" value={formData.extraImageUrl} onChange={e => setFormData({ ...formData, extraImageUrl: e.target.value })} className={`${inputCls} flex-1`} placeholder="https://..." />
+                    <div className="flex gap-2 w-full sm:w-auto">
+                      <button type="button" onClick={() => {
+                        if (formData.extraImageUrl && formData.images.length < 5) {
+                          setFormData({ ...formData, images: [...formData.images, formData.extraImageUrl], extraImageUrl: '' });
+                        }
+                      }} disabled={formData.images.length >= 5} className="flex-1 sm:flex-none bg-gray-800 text-pink-400 border border-gray-700 px-4 py-2.5 rounded-xl font-bold text-sm hover:bg-gray-700 disabled:opacity-50">إضافة رابط</button>
+                      
+                      <label className={`flex-1 sm:flex-none bg-pink-900/20 text-pink-400 border border-pink-900/50 px-4 py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-colors min-w-[120px] ${formData.images.length >= 5 ? 'opacity-50 cursor-not-allowed' : 'hover:bg-pink-900/40 cursor-pointer'}`}>
+                        {uploadProgress['extra'] !== undefined ? (
+                           <><Loader2 size={16} className="animate-spin" /> {Math.round(uploadProgress['extra'])}%</>
+                        ) : (
+                           <><UploadCloud size={16} /> رفع صورة</>
+                        )}
+                        <input type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, true)} disabled={formData.images.length >= 5 || uploadProgress['extra'] !== undefined} />
+                      </label>
+                    </div>
                   </div>
+                  {uploadProgress['extra'] !== undefined && (
+                      <div className="w-full bg-gray-800 rounded-full h-1.5 mt-1 overflow-hidden mb-3">
+                        <div className="bg-pink-500 h-1.5 rounded-full transition-all duration-300" style={{ width: `${uploadProgress['extra']}%` }}></div>
+                      </div>
+                  )}
                   {formData.images.length > 0 && (
                     <div className="grid grid-cols-5 gap-2 mt-2">
                       {formData.images.map((url, i) => (
